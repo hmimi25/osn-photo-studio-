@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 window.OSN_VERSION = APP_VERSION;
 const banner = (msg, level) => {
   if (window.osnBanner) { window.osnBanner(msg, level); return; }
@@ -48,7 +48,7 @@ const LS_KEY = { cover: 'osn-cover', minimal: 'osn-page2' };
 /* ---------- sports + cinematic filters (48) ---------- */
 const N = { bright: 1, contrast: 1, sat: 1, shadow: [0, 0, 0], hi: [0, 0, 0], fade: 0, grain: 0, vig: 0, warm: 0, grass: 0, sky: 0, duo: 0, dk: [0, 0, 0], lt: [1, 1, 1], sharp: 0, glow: 0, clarity: 0 };
 const P = (cat, name, o) => ({ ...N, cat, name, ...o });
-const CATS = { all: 'الكل', sport: 'رياضي', cine: 'سينمائي', color: 'ألوان', bw: 'أبيض وأسود', fx: 'تأثيرات' };
+const CATS = { all: 'الكل', pro: 'احترافي', sport: 'رياضي', cine: 'سينمائي', color: 'ألوان', bw: 'أبيض وأسود', fx: 'تأثيرات' };
 const PRESETS = {
   none:       P('all',   'بدون فلتر', {}),
   // رياضي
@@ -70,6 +70,18 @@ const PRESETS = {
   stadium:    P('sport', 'ليل الملعب', { bright: .92, contrast: 1.25, sat: 1.15, shadow: [-.01, 0, .06], hi: [.03, .04, .08], grain: .2, vig: .5 }),
   sunset:     P('sport', 'غروب الملعب', { bright: 1.02, contrast: 1.12, sat: 1.2, shadow: [.04, 0, -.03], hi: [.12, .05, -.08], warm: .4, grain: .15, vig: .35 }),
   // سينمائي
+  magazine:   P('pro',   'مجلة رياضية', { contrast: 1.22, sat: 1.35, shadow: [-.01, 0, .04], hi: [.05, .03, -.03], clarity: .7, sharp: .5, vig: .2 }),
+  vivid:      P('pro',   'ألوان نابضة', { contrast: 1.18, sat: 1.55, clarity: .5, grass: .5, sky: .6, sharp: .4, vig: .15 }),
+  portraitPro:P('pro',   'بورتريه رياضي', { bright: 1.04, contrast: 1.15, sat: 1.25, hi: [.04, .02, 0], glow: .25, clarity: .4, vig: .35 }),
+  sunburst:   P('pro',   'شمس قوية', { bright: 1.03, contrast: 1.2, sat: 1.35, hi: [.1, .06, -.04], warm: .35, glow: .2, clarity: .4, vig: .25 }),
+  violet:     P('pro',   'بنفسجي وأزرق', { contrast: 1.2, sat: 1.3, shadow: [.04, -.02, .09], hi: [.02, .02, .07], clarity: .5, vig: .3 }),
+  crisp:      P('pro',   'نقاء HD', { contrast: 1.15, sat: 1.25, clarity: 1, sharp: 1, vig: .1 }),
+  actionPunch:P('pro',   'لقطة أكشن', { contrast: 1.3, sat: 1.3, clarity: 1.1, sharp: .7, vig: .3 }),
+  freshday:   P('pro',   'نهار منعش', { bright: 1.06, contrast: 1.12, sat: 1.3, sky: .7, grass: .6, clarity: .35, vig: .12 }),
+  goldPop:    P('pro',   'ذهبي حيوي', { contrast: 1.2, sat: 1.3, shadow: [.03, 0, -.02], hi: [.11, .06, -.07], warm: .45, clarity: .4, vig: .3 }),
+  tealPunch:  P('pro',   'تيل قوي', { contrast: 1.25, sat: 1.3, shadow: [-.03, .05, .09], hi: [.07, .04, -.06], clarity: .6, vig: .3 }),
+  coolPro:    P('pro',   'أزرق بارد احترافي', { contrast: 1.2, sat: 1.15, shadow: [-.02, .01, .07], hi: [-.01, .03, .08], warm: -.3, clarity: .6, sharp: .5, vig: .25 }),
+  poster:     P('pro',   'بوستر نابض', { bright: 1.02, contrast: 1.35, sat: 1.45, clarity: .8, sharp: .6, vig: .35 }),
   cinema:     P('cine',  'Teal & Orange', { contrast: 1.15, sat: 1.12, shadow: [-.03, .05, .08], hi: [.08, .03, -.07], fade: .02, grain: .25, vig: .35 }),
   blockbuster:P('cine',  'بلوك باستر', { contrast: 1.2, sat: 1.15, shadow: [-.03, .04, .08], hi: [.08, .03, -.06], clarity: .45, vig: .4, grain: .15 }),
   golden:     P('cine',  'الساعة الذهبية', { bright: 1.03, contrast: 1.1, sat: 1.08, shadow: [.03, .01, -.02], hi: [.09, .04, -.05], fade: .02, grain: .15, vig: .3 }),
@@ -113,8 +125,15 @@ let ver = 0, prepared = null, prepPromise = null, prepVer = -1, prepTimer = 0, p
 
 /* ---------- options: the filter being previewed (draft) vs the one applied to every photo ---------- */
 const FILTER_IDS = ['intensity', 'bri', 'con', 'sat', 'warm', 'grain', 'vig', 'sharp'];
-const draftSnap = () => { const o = { preset: state.preset }; FILTER_IDS.forEach(id => { o[id] = +$('#' + id).value; }); return o; };
-const sameSnap = (a, b) => !!a && !!b && a.preset === b.preset && FILTER_IDS.every(id => a[id] === b[id]);
+const ISO_IDS = ['isoBlur', 'isoPop', 'isoDim'];
+const draftSnap = () => {
+  const o = { preset: state.preset };
+  FILTER_IDS.forEach(id => { o[id] = +$('#' + id).value; });
+  ISO_IDS.forEach(id => { o[id] = +$('#' + id).value; });
+  o.isoOn = $('#isoOn').checked ? 1 : 0; o.isoStyle = $('#isoStyle').value;
+  return o;
+};
+const sameSnap = (a, b) => !!a && !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
 function filterFrom(sn) {
   const p = PRESETS[sn.preset] || PRESETS.none;
   return {
@@ -126,12 +145,13 @@ function filterFrom(sn) {
     warm: p.warm + sn.warm / 100,
     grain: sn.grain / 100,
     vig: sn.vig / 100,
-    sharp: sn.sharp / 100
+    sharp: sn.sharp / 100,
+    iso: { on: sn.isoOn === 1, blur: sn.isoBlur, pop: sn.isoPop, dim: sn.isoDim, style: sn.isoStyle }
   };
 }
 function getFilter() {
   if (state.compare) return { ...N, intensity: 0 };
-  if (state.hover) return { ...PRESETS[state.hover], intensity: 1 };
+  if (state.hover) return { ...PRESETS[state.hover], intensity: 1, iso: filterFrom(draftSnap()).iso };
   return filterFrom(draftSnap());
 }
 /* preview uses the draft; the final images always use what was applied to all */
@@ -318,6 +338,81 @@ function drawFit(ctx, img, w, h, mode) {
 }
 
 /* photo (filtered) underneath, template overlay on top: exactly one design per photo */
+/* ---------- portrait mode: sharp person, blurred / dimmed / mono background ---------- */
+const CAN_FILTER = (() => { try { return typeof document.createElement('canvas').getContext('2d').filter === 'string'; } catch (e) { return false; } })();
+function blurInto(dst, srcCv, px) {                 // gaussian-like blur; falls back to scale pyramid where ctx.filter is missing (older iOS)
+  const w = srcCv.width, h = srcCv.height;
+  if (CAN_FILTER) { dst.filter = px > 0.3 ? `blur(${px.toFixed(1)}px)` : 'none'; dst.drawImage(srcCv, 0, 0); dst.filter = 'none'; return; }
+  let cur = srcCv; const f = Math.max(1, Math.round(px / 2));
+  for (let k = 0; k < 2; k++) { const t = document.createElement('canvas'); t.width = Math.max(8, Math.round(w / (f * (k ? 1.5 : 2)))); t.height = Math.max(8, Math.round(h / (f * (k ? 1.5 : 2)))); const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, t.width, t.height); cur = t; }
+  dst.imageSmoothingQuality = 'high'; dst.drawImage(cur, 0, 0, w, h);
+}
+function applyIsolation(ctx, cv, iso, fit) {
+  const w = cv.width, h = cv.height, mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const sharp = mk(); sharp.getContext('2d').drawImage(cv, 0, 0);                    // the untouched photo
+  const m = mk(), mc = m.getContext('2d'); drawFit(mc, iso.mask, w, h, fit);          // person mask aligned with the photo
+  // background
+  let bg = sharp;
+  if (iso.style === 'bw' || iso.style === 'dark') { bg = mk(); const bx = bg.getContext('2d'); if (CAN_FILTER) bx.filter = iso.style === 'bw' ? 'grayscale(1) contrast(1.1)' : 'brightness(.5) saturate(.75)'; bx.drawImage(sharp, 0, 0); bx.filter = 'none'; }
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h);
+  blurInto(ctx, bg, iso.blur / 100 * w * 0.016);
+  if (iso.dim > 0) { ctx.globalAlpha = iso.dim / 100 * 0.6; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
+  // person: sharp, slightly punchier
+  const s = mk(), sc = s.getContext('2d'), p = iso.pop / 100;
+  if (CAN_FILTER && p > 0) sc.filter = `contrast(${(1 + .14 * p).toFixed(3)}) saturate(${(1 + .28 * p).toFixed(3)}) brightness(${(1 + .05 * p).toFixed(3)})`;
+  sc.drawImage(sharp, 0, 0); sc.filter = 'none';
+  sc.globalCompositeOperation = 'destination-in'; if (CAN_FILTER) sc.filter = `blur(${(w * 0.003).toFixed(1)}px)`; sc.drawImage(m, 0, 0); sc.filter = 'none';
+  ctx.drawImage(s, 0, 0); ctx.restore();
+}
+/* person mask: MediaPipe selfie-multiclass (lazy, from CDN) -> alpha canvas; fallback = soft centre ellipse */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let segP = null;
+function loadSegmenter() {
+  if (segP) return segP;
+  segP = (async () => {
+    const mod = await import(MP + '/vision_bundle.mjs');
+    const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
+    return mod.ImageSegmenter.createFromOptions(fs, {
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite' },
+      runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true
+    });
+  })();
+  segP.catch(() => { segP = null; });
+  return segP;
+}
+async function mediapipeMask(cv) {
+  const seg = await Promise.race([loadSegmenter(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 30000))]);
+  const res = seg.segment(cv), bgm = res.confidenceMasks[0];
+  const w = bgm.width, h = bgm.height, f = bgm.getAsFloat32Array();
+  const m = document.createElement('canvas'); m.width = w; m.height = h;
+  const x = m.getContext('2d'), id = x.createImageData(w, h);
+  for (let i = 0; i < f.length; i++) { let p = 1 - f[i]; p = Math.min(1, Math.max(0, (p - .35) / .3)); id.data[i * 4 + 3] = Math.round(p * p * (3 - 2 * p) * 255); }
+  x.putImageData(id, 0, 0);
+  if (res.close) res.close();
+  return m;
+}
+function ellipseMask(cv) {
+  const w = 256, h = Math.max(32, Math.round(256 * cv.height / cv.width)), m = document.createElement('canvas'); m.width = w; m.height = h;
+  const x = m.getContext('2d'); x.translate(w / 2, h * .52); x.scale(.30, .48);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.72, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(-w * 2, -h * 2, w * 4, h * 4); return m;
+}
+let isoWarned = false;
+async function makeMask(cv) {
+  try {
+    if (typeof window.OSN_SEGMENT === 'function') return await window.OSN_SEGMENT(cv);
+    return await mediapipeMask(cv);
+  } catch (e) {
+    if (!isoWarned) { isoWarned = true; banner('تعذّر تحميل نموذج العزل الذكي (يحتاج إنترنت أول مرة). استُعمل عزل تقريبي بالمنتصف.', 'warn'); }
+    return ellipseMask(cv);
+  }
+}
+async function ensureMask(it, cv) {
+  if (it.mask) return it.mask;
+  if (it.maskP) return it.maskP;
+  it.maskP = makeMask(cv).then(m => { it.mask = m; it.maskP = null; return m; });
+  return it.maskP;
+}
 function* renderSteps(src, role, o, scale) {
   const t = role === 'cover' ? ov.cover : ov.minimal;
   const W = OUT_W, H = Math.round(W * t.naturalHeight / t.naturalWidth);
@@ -326,6 +421,8 @@ function* renderSteps(src, role, o, scale) {
   const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
   drawFit(ctx, src, cv.width, cv.height, o.fit);
   yield;
+  const iso = o.filter && o.filter.iso;
+  if (iso && iso.on && iso.mask) { applyIsolation(ctx, cv, iso, o.fit); yield; }
   yield* gradeSteps(ctx, cv.width, cv.height, o.filter);
   ctx.drawImage(t, 0, 0, cv.width, cv.height);
   return cv;
@@ -375,7 +472,15 @@ async function refresh() {
   if (my !== token) return;
   if (!ov.cover || !ov.minimal) { banner('⚠️ تعذّر تحميل القالب: الملفان cover.png و minimal.png غير موجودين في مستودع GitHub. ارفعهما ثم أعد فتح الصفحة.', 'error'); return; }
   const role = !it || state.cur === state.cover ? 'cover' : 'minimal';
-  $('#holder').replaceChildren(renderPhoto(src, role, getOpts(), PREVIEW_SCALE));
+  const opts = getOpts();
+  const iso = opts.filter && opts.filter.iso;
+  if (it && iso && iso.on && !state.compare) {
+    if (!it.mask) setStatus('جاري عزل الشخص…');
+    const m = await ensureMask(it, src);
+    if (my !== token) return;
+    iso.mask = m; setStatus('');
+  }
+  $('#holder').replaceChildren(renderPhoto(src, role, opts, PREVIEW_SCALE));
   let cap;
   if (state.compare) cap = 'قبل الفلتر (الصورة الأصلية داخل القالب)';
   else if (state.hover) cap = 'معاينة الفلتر: ' + PRESETS[state.hover].name;
@@ -534,7 +639,13 @@ async function buildPrepared(v0) {
       if (v0 !== ver) return null;
       const i = order[k], role = i === state.cover ? 'cover' : 'minimal';
       const bmp = await loadBitmap(state.items[i].file);
-      const cv = await runAsync(renderSteps(bmp, role, o, 1), () => v0 !== ver);
+      let oi = o;
+      if (o.filter.iso && o.filter.iso.on) {
+        const wk = await ensureWork(state.items[i]);
+        oi = { ...o, filter: { ...o.filter, iso: { ...o.filter.iso, mask: await ensureMask(state.items[i], wk) } } };
+        if (v0 !== ver) { if (bmp.close) bmp.close(); return null; }
+      }
+      const cv = await runAsync(renderSteps(bmp, role, oi, 1), () => v0 !== ver);
       if (bmp.close) bmp.close();
       if (!cv || v0 !== ver) return null;
       const blob = await toBlob(cv, q);
@@ -567,8 +678,9 @@ async function getPrepared() {
 const canShareFiles = files => { try { return !!(navigator.canShare && navigator.canShare({ files })); } catch (e) { return false; } };
 function makeBatches(files, size) {
   if (!navigator.share) return null;
-  /* no pre-check with canShare: try the whole set first, shrink only if the phone really refuses */
-  const n = Math.max(1, Math.min(size || files.length, files.length));
+  let n = Math.max(1, Math.min(size || files.length, files.length));
+  /* Chrome on Android refuses more than 10 files per share ("Permission denied"), so respect canShare */
+  if (navigator.canShare) while (n > 1 && !canShareFiles(files.slice(0, n).map(f => f.file))) n = n > 10 ? 10 : n - 1;
   const out = []; for (let s0 = 0; s0 < files.length; s0 += n) out.push(files.slice(s0, s0 + n));
   return out;
 }
@@ -617,6 +729,10 @@ async function doShare(p, direct) {
   if (!p.batches) {
     p.batches = makeBatches(p.files, p.size || Math.min(+$('#batch').value || SHARE_BATCH, p.files.length));
     if (p.batches) p.size = p.batches[0].length;
+  }
+  if (p.batches && p.batches.length > 1 && p.batch === 0 && !p.noted) {
+    p.noted = true;
+    banner(`المتصفح يسمح بـ${p.batches[0].length} صور فقط في المشاركة الواحدة، فستُرسل ${p.files.length} صورة على ${p.batches.length} دفعات: بعد كل دفعة اضغط الزر مرة أخرى. أو اضغط «💾 حفظ الكل في المعرض» وانشرها كلها معًا من فيسبوك.`, 'warn');
   }
   if (!p.batches) { banner('المشاركة المباشرة غير مدعومة في هذا المتصفح. افتح التطبيق من الهاتف (Chrome أو Safari) أو استخدم زر ZIP.', 'warn'); updateShareBtn(); return; }
   updateShareBtn();
@@ -700,7 +816,7 @@ function initInstall() {
 /* ---------- self-check: tells you which GitHub file is missing or old ---------- */
 const REQUIRED_IDS = ['files', 'drop', 'clear', 'count', 'strip', 'holder', 'cap', 'empty', 'presets', 'cats', 'cmp', 'setCover', 'autoCover',
   'shareAll', 'export', 'status', 'barFill', 'rgrid', 'results', 'resClear', 'saveAll', 'installBtn', 'iosHint', 'fit', 'quality', 'intensity', 'bri', 'con',
-  'sat', 'warm', 'grain', 'sharp', 'vig', 'batch', 'tpCover', 'tpMin', 'coverFile', 'minFile', 'coverClear', 'minClear'];
+  'sat', 'warm', 'grain', 'sharp', 'vig', 'batch', 'isoOn', 'isoStyle', 'isoBlur', 'isoPop', 'isoDim', 'isoPanel', 'isoBtn', 'tpCover', 'tpMin', 'coverFile', 'minFile', 'coverClear', 'minClear'];
 async function checkFiles() {
   if (!/^https?:$/.test(location.protocol) || navigator.onLine === false) return;
   const missingOf = async list => {
@@ -736,6 +852,10 @@ function init() {
     setStatus('تم حفظ كل الصور في المعرض. افتح فيسبوك ← منشور ← صورة، واختر كل الصور دفعة واحدة.');
   });
 
+  [...ISO_IDS, 'isoOn', 'isoStyle'].forEach(id => $('#' + id).addEventListener(id === 'isoOn' || id === 'isoStyle' ? 'change' : 'input', () => {
+    if (id === 'isoOn') $('#isoPanel').hidden = !$('#isoOn').checked, $('#isoBtn').classList.toggle('on', $('#isoOn').checked);
+    syncOutputs(); onDraftChange();
+  }));
   SAVE.forEach(id => $('#' + id).addEventListener('input', () => {
     syncOutputs(); save();
     if (FILTER_IDS.includes(id)) onDraftChange();

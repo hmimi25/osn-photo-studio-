@@ -1,5 +1,5 @@
-const VERSION = 'osn-studio-v6';
-const CORE = ['./', 'index.html', 'style.css?v=5', 'app.js?v=5', 'jszip.min.js', 'cover.png', 'minimal.png', 'crest.png', 'favicon.png',
+const VERSION = 'osn-studio-v7';
+const CORE = ['./', 'index.html', 'style.css?v=5', 'app.js?v=7', 'jszip.min.js', 'cover.png', 'minimal.png', 'crest.png', 'favicon.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.json'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

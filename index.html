@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a0d12">
-<meta name="osn-version" content="6">
+<meta name="osn-version" content="7">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -118,6 +118,13 @@ window.osnBanner=function(msg,level){
 
     <section class="card filters">
       <h2>الفلاتر الرياضية والسينمائية</h2>
+      <label class="isoBtn" id="isoBtn"><input type="checkbox" id="isoOn"><span>🎯 عزل الشخص (وضع بورتريه مثل الكاميرات الاحترافية)</span></label>
+      <div class="isoPanel" id="isoPanel" hidden>
+        <label class="rng"><span>قوة تمويه الخلفية</span><input type="range" id="isoBlur" min="0" max="100" value="70"><output></output></label>
+        <label class="rng"><span>بروز الشخص</span><input type="range" id="isoPop" min="0" max="100" value="60"><output></output></label>
+        <label class="rng"><span>تعتيم الخلفية</span><input type="range" id="isoDim" min="0" max="100" value="15"><output></output></label>
+        <label class="isoSel"><span>نمط الخلفية</span><select id="isoStyle"><option value="bokeh">تمويه (بوكيه)</option><option value="bw">أبيض وأسود</option><option value="dark">داكنة</option></select></label>
+      </div>
       <div class="cats" id="cats"></div>
       <div class="presets" id="presets"></div>
       <p class="hint">كل فلتر يظهر مباشرة على صورتك قبل اختياره. عند اختيار فلتر يُطبَّق على الصورة المعروضة فقط لتكون المعاينة سريعة، ثم اضغط الزر الأزرق في الأسفل «طبّق على الكل» لتطبيقه على كل الصور.</p>
@@ -153,10 +160,10 @@ window.osnBanner=function(msg,level){
 </div>
 
 <script src="jszip.min.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 <script>
 (function(){
-  if(window.OSN_VERSION==='6')return;
+  if(window.OSN_VERSION==='7')return;
   var show=function(){window.osnBanner&&window.osnBanner('\u26a0\ufe0f ملف app.js في GitHub قديم أو غير مرفوع. ارفع app.js الجديد من ملف ZIP ثم أعد فتح الصفحة.','error');};
   var tried=false;try{tried=sessionStorage.getItem('osn-heal')==='1';}catch(e){}
   if(tried||!('serviceWorker' in navigator)||!window.caches){show();return;}
