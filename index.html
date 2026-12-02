@@ -7,8 +7,8 @@
 <meta name="description" content="قالب نادي أولمبي الرياضي ندرومة وفلاتر رياضية على كل صورك، ثم مشاركتها مباشرة على فيسبوك.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0a0d12">
-<meta name="osn-version" content="7">
+<meta name="theme-color" content="#07090d">
+<meta name="osn-version" content="8">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 <script>
 window.osnBanner=function(msg,level){
   var make=function(){
@@ -41,15 +41,15 @@ window.osnBanner=function(msg,level){
     <div class="brand">
       <img class="mark" src="crest.png" alt="OSN">
       <div>
-        <h1>استوديو صور OSN</h1>
-        <p>قالب النادي + فلاتر رياضية على كل صورك <span class="ver" id="ver"></span></p>
+        <h1>OSN <b>STUDIO</b></h1>
+        <p>قالب النادي + فلاتر احترافية لكل صورك <span class="ver" id="ver"></span></p>
       </div>
     </div>
     <button class="cta alt inst" id="installBtn" type="button" hidden>📲 ثبّت التطبيق على هاتفك</button>
     <p class="hint iosHint" id="iosHint" hidden></p>
 
     <section class="card">
-      <h2>القوالب</h2>
+      <h2><em class="stp">⚙</em>القوالب</h2>
       <div class="tpls">
         <figure><img id="tpCover" src="cover.png" alt=""><figcaption>الغلاف (صورة واحدة)</figcaption></figure>
         <figure><img id="tpMin" src="minimal.png" alt=""><figcaption>المينيماليست (البقية)</figcaption></figure>
@@ -77,7 +77,7 @@ window.osnBanner=function(msg,level){
     </section>
 
     <section class="card">
-      <h2>الجودة والمشاركة</h2>
+      <h2><em class="stp">⚙</em>الجودة والمشاركة</h2>
       <label class="rng"><span>الجودة</span><input type="range" id="quality" min="60" max="100" value="92"><output></output></label>
       <label class="fld"><span>عدد الصور في كل مشاركة</span>
         <select id="batch">
@@ -94,10 +94,11 @@ window.osnBanner=function(msg,level){
 
   <main class="stage">
     <section class="card pics">
+      <h2><em class="stp">01</em>صورك</h2>
       <label class="drop" id="drop">
         <input id="files" type="file" accept="image/*" multiple hidden>
-        <b>＋ اختر صورك</b>
-        <small>اختر عدة صور دفعة واحدة، أو اسحبها وأفلتها هنا</small>
+        <i class="dropIc">＋</i><b>اختر صورك</b>
+        <small>عدة صور دفعة واحدة، أو اسحبها وأفلتها هنا</small>
       </label>
       <div class="row"><span id="count">0 صورة</span><button class="link" id="clear" type="button">مسح الكل</button></div>
       <p class="hint">يختار التطبيق تلقائيًا أفضل صورة (الأوضح والأفضل إضاءة) لتأخذ غلاف TRAINING الكبير، وكل الباقي يأخذ القالب المينيماليست. لكل صورة تصميم واحد فقط.</p>
@@ -117,7 +118,7 @@ window.osnBanner=function(msg,level){
     <p class="empty" id="empty">القالب معروض على صورة تجريبية. اختر صورك لتظهر هنا.</p>
 
     <section class="card filters">
-      <h2>الفلاتر الرياضية والسينمائية</h2>
+      <h2><em class="stp">02</em>الفلاتر والعزل</h2>
       <label class="isoBtn" id="isoBtn"><input type="checkbox" id="isoOn"><span>🎯 عزل الشخص (وضع بورتريه مثل الكاميرات الاحترافية)</span></label>
       <div class="isoPanel" id="isoPanel" hidden>
         <label class="rng"><span>قوة تمويه الخلفية</span><input type="range" id="isoBlur" min="0" max="100" value="70"><output></output></label>
@@ -142,8 +143,10 @@ window.osnBanner=function(msg,level){
     </section>
 
     <section class="results" id="results" hidden>
-      <div class="rhead"><h3>الصور الجاهزة</h3><button class="link" id="saveAll" type="button">💾 حفظ الكل في المعرض</button><button class="link" id="resClear" type="button">مسح المعرض</button></div>
-      <p class="hint">هذه هي الصور النهائية بالترتيب الذي ستُنشر به: الغلاف أولًا. يمكنك مشاركة أي صورة وحدها بزر «مشاركة» أو حفظها بزر «حفظ».</p>
+      <div class="rhead"><h3><em class="stp">03</em>النتيجة قبل التحميل</h3><span class="rcount" id="rcount"></span></div>
+      <button class="cta view" id="openViewer" type="button">👁 معاينة كل الصور بالحجم الكامل</button>
+      <p class="hint">اضغط أي صورة لتكبيرها وتصفّحها بالسحب ومقارنتها بالأصل، ثم احفظ أو شارك ما يعجبك فقط.</p>
+      <div class="rhead sub"><button class="link" id="saveAll" type="button">💾 حفظ الكل في المعرض</button><button class="link" id="resClear" type="button">مسح المعرض</button></div>
       <div class="rgrid" id="rgrid"></div>
     </section>
   </main>
@@ -154,16 +157,38 @@ window.osnBanner=function(msg,level){
   <p class="status" id="status"></p>
   <div class="bar"><i id="barFill"></i></div>
   <div class="dbtns">
+    <button class="cta eye" id="dockView" type="button" aria-label="معاينة النتيجة" hidden>👁</button>
     <button class="cta" id="shareAll" type="button">مشاركة الكل</button>
     <button class="cta alt" id="export" type="button">ZIP</button>
   </div>
 </div>
 
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="معاينة الصور">
+  <div class="vtop">
+    <button class="vb" id="vClose" type="button" aria-label="إغلاق">✕</button>
+    <div class="vtt"><b id="vCount" dir="ltr"></b><small id="vLabel"></small></div>
+    <button class="vb cmpb" id="vCmp" type="button">قبل / بعد</button>
+  </div>
+  <div class="vstage" id="vStage">
+    <img id="vImg" alt="">
+    <img id="vOrig" alt="" hidden>
+    <span class="vtag" id="vTag" hidden>الأصلية</span>
+    <button class="vnav next" id="vNext" type="button" aria-label="التالية">‹</button>
+    <button class="vnav prev" id="vPrev" type="button" aria-label="السابقة">›</button>
+  </div>
+  <div class="vthumbs" id="vThumbs"></div>
+  <div class="vbar">
+    <button class="cta" id="vShare" type="button">مشاركة هذه</button>
+    <button class="cta alt" id="vSave" type="button">💾 حفظ</button>
+    <button class="cta alt" id="vAll" type="button">مشاركة الكل</button>
+  </div>
+</div>
+
 <script src="jszip.min.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <script>
 (function(){
-  if(window.OSN_VERSION==='7')return;
+  if(window.OSN_VERSION==='8')return;
   var show=function(){window.osnBanner&&window.osnBanner('\u26a0\ufe0f ملف app.js في GitHub قديم أو غير مرفوع. ارفع app.js الجديد من ملف ZIP ثم أعد فتح الصفحة.','error');};
   var tried=false;try{tried=sessionStorage.getItem('osn-heal')==='1';}catch(e){}
   if(tried||!('serviceWorker' in navigator)||!window.caches){show();return;}

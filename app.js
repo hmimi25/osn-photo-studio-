@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 window.OSN_VERSION = APP_VERSION;
 const banner = (msg, level) => {
   if (window.osnBanner) { window.osnBanner(msg, level); return; }
@@ -590,15 +590,74 @@ function download(blob, name) {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
+/* ---------- full-screen viewer: browse the finished photos before saving / sharing ---------- */
+let viewerOpen = false, vIdx = 0, origUrl = null, origFor = -1;
+function openViewer(i) {
+  if (!resultFiles.length) { setStatus('الصور لم تجهز بعد، انتظر قليلًا.'); return; }
+  vIdx = Math.max(0, Math.min(i < 0 ? 0 : i, resultFiles.length - 1)); viewerOpen = true;
+  $('#viewer').hidden = false; document.body.classList.add('noscroll');
+  try { history.pushState({ osnViewer: 1 }, ''); } catch (e) { /* ignore */ }
+  renderViewer();
+}
+function closeViewer(fromPop) {
+  if (!viewerOpen) return; viewerOpen = false; $('#viewer').hidden = true; document.body.classList.remove('noscroll');
+  showOrig(false);
+  if (!fromPop) { try { if (history.state && history.state.osnViewer) history.back(); } catch (e) { /* ignore */ } }
+}
+function renderViewer() {
+  const n = resultFiles.length; if (!n) { closeViewer(); return; }
+  vIdx = Math.min(vIdx, n - 1); const f = resultFiles[vIdx];
+  $('#vImg').src = f.url; showOrig(false);
+  $('#vCount').textContent = `${vIdx + 1} / ${n}`;
+  const building = state.prepCount > 0 ? ' · جاري تجهيز الباقي…' : '';
+  $('#vLabel').textContent = f.label + building;
+  const th = $('#vThumbs');
+  if (th.children.length !== n) {
+    th.replaceChildren(); resultFiles.forEach((g, k) => { const im = new Image(); im.src = g.url; im.alt = ''; im.addEventListener('click', () => { vIdx = k; renderViewer(); }); th.append(im); });
+  }
+  [...th.children].forEach((c, k) => c.classList.toggle('on', k === vIdx));
+  const cur = th.children[vIdx]; if (cur && cur.scrollIntoView) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
+  $('#vPrev').disabled = vIdx === 0; $('#vNext').disabled = vIdx === n - 1;
+}
+function vGo(d) { const k = vIdx + d; if (k < 0 || k >= resultFiles.length) return; vIdx = k; renderViewer(); }
+function showOrig(on) {
+  const f = resultFiles[vIdx], o = $('#vOrig');
+  if (on && f && state.items[f.srcIdx]) {
+    if (origFor !== f.srcIdx) { if (origUrl) URL.revokeObjectURL(origUrl); origUrl = URL.createObjectURL(state.items[f.srcIdx].file); origFor = f.srcIdx; }
+    o.src = origUrl; o.hidden = false; $('#vTag').hidden = false; $('#vImg').style.opacity = 0;
+  } else { o.hidden = true; $('#vTag').hidden = true; $('#vImg').style.opacity = ''; }
+}
+function wireViewer() {
+  $('#openViewer').addEventListener('click', () => openViewer(0));
+  $('#dockView').addEventListener('click', () => openViewer(0));
+  $('#vClose').addEventListener('click', () => closeViewer());
+  $('#vPrev').addEventListener('click', () => vGo(-1)); $('#vNext').addEventListener('click', () => vGo(1));
+  const c = $('#vCmp'), on = e => { e.preventDefault(); showOrig(true); }, off = () => showOrig(false);
+  c.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => c.addEventListener(ev, off));
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  $('#vShare').addEventListener('click', () => { const f = resultFiles[vIdx]; if (f) shareOne(f); });
+  $('#vSave').addEventListener('click', () => { const f = resultFiles[vIdx]; if (f) { download(f.blob, f.name); setStatus('تم حفظ ' + f.name); } });
+  $('#vAll').addEventListener('click', () => { closeViewer(); onDockClick(); });
+  let x0 = null, y0 = 0; const st = $('#vStage');
+  st.addEventListener('touchstart', e => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
+  st.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) vGo(dx < 0 ? 1 : -1); });
+  document.addEventListener('keydown', e => { if (!viewerOpen) return; if (e.key === 'Escape') closeViewer(); else if (e.key === 'ArrowLeft') vGo(1); else if (e.key === 'ArrowRight') vGo(-1); });
+  window.addEventListener('popstate', () => closeViewer(true));
+}
+
 /* ---------- build final images in the background (cover first, then the rest) ---------- */
+const resultFiles = [];
 function clearResults() {
+  closeViewer(); resultFiles.length = 0; $('#rcount').textContent = ''; $('#dockView').hidden = true;
   if (prepared) prepared.files.forEach(f => URL.revokeObjectURL(f.url));
   prepared = null; $('#rgrid').replaceChildren(); $('#results').hidden = true; $('#barFill').style.width = '0'; updateShareBtn();
 }
 function addCard(f) {
   $('#results').hidden = false;
   const d = document.createElement('div'); d.className = 'rc';
-  const im = new Image(); im.src = f.url; im.alt = f.name;
+  const im = new Image(); im.src = f.url; im.alt = f.name; im.addEventListener('click', () => openViewer(resultFiles.indexOf(f)));
+  resultFiles.push(f); $('#rcount').textContent = resultFiles.length + ' صورة'; $('#dockView').hidden = false;
+  if (viewerOpen) renderViewer();
   const lb = document.createElement('div'); lb.className = 'lb'; lb.textContent = f.label;
   const row = document.createElement('div'); row.className = 'rb';
   const sh = document.createElement('button'); sh.type = 'button'; sh.textContent = 'مشاركة'; sh.className = 'sh';
@@ -631,7 +690,7 @@ async function buildPrepared(v0) {
   state.prepCount++; state.prog = ''; updateShareBtn();
   try {
     if (prepared) clearResults();
-    $('#rgrid').replaceChildren();
+    $('#rgrid').replaceChildren(); resultFiles.length = 0; $('#rcount').textContent = '';
     await overlaysReady;
     if (!ov.cover || !ov.minimal) throw new Error('ملفات القالب غير محمّلة');
     const o = getOpts(true), q = +$('#quality').value / 100, order = orderedIdx(), files = [];
@@ -651,7 +710,7 @@ async function buildPrepared(v0) {
       const blob = await toBlob(cv, q);
       if (v0 !== ver) return null;
       const name = `OSN_${pad(k + 1)}${role === 'cover' ? '_cover' : ''}.jpg`;
-      const f = { name, blob, url: URL.createObjectURL(blob), label: role === 'cover' ? '⭐ الغلاف' : `صورة ${k + 1}`, file: new File([blob], name, { type: 'image/jpeg' }) };
+      const f = { srcIdx: i, name, blob, url: URL.createObjectURL(blob), label: role === 'cover' ? '⭐ الغلاف' : `صورة ${k + 1}`, file: new File([blob], name, { type: 'image/jpeg' }) };
       files.push(f); addCard(f);
       $('#barFill').style.width = ((k + 1) / order.length * 100) + '%';
       state.prog = `${k + 1}/${order.length}`; setStatus(`جاري التجهيز ${state.prog}`); updateShareBtn();
@@ -816,7 +875,7 @@ function initInstall() {
 /* ---------- self-check: tells you which GitHub file is missing or old ---------- */
 const REQUIRED_IDS = ['files', 'drop', 'clear', 'count', 'strip', 'holder', 'cap', 'empty', 'presets', 'cats', 'cmp', 'setCover', 'autoCover',
   'shareAll', 'export', 'status', 'barFill', 'rgrid', 'results', 'resClear', 'saveAll', 'installBtn', 'iosHint', 'fit', 'quality', 'intensity', 'bri', 'con',
-  'sat', 'warm', 'grain', 'sharp', 'vig', 'batch', 'isoOn', 'isoStyle', 'isoBlur', 'isoPop', 'isoDim', 'isoPanel', 'isoBtn', 'tpCover', 'tpMin', 'coverFile', 'minFile', 'coverClear', 'minClear'];
+  'sat', 'warm', 'grain', 'sharp', 'vig', 'batch', 'isoOn', 'isoStyle', 'openViewer', 'dockView', 'viewer', 'vImg', 'vOrig', 'vThumbs', 'rcount', 'isoBlur', 'isoPop', 'isoDim', 'isoPanel', 'isoBtn', 'tpCover', 'tpMin', 'coverFile', 'minFile', 'coverClear', 'minClear'];
 async function checkFiles() {
   if (!/^https?:$/.test(location.protocol) || navigator.onLine === false) return;
   const missingOf = async list => {
@@ -856,6 +915,7 @@ function init() {
     if (id === 'isoOn') $('#isoPanel').hidden = !$('#isoOn').checked, $('#isoBtn').classList.toggle('on', $('#isoOn').checked);
     syncOutputs(); onDraftChange();
   }));
+  wireViewer();
   SAVE.forEach(id => $('#' + id).addEventListener('input', () => {
     syncOutputs(); save();
     if (FILTER_IDS.includes(id)) onDraftChange();
